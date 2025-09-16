@@ -1,0 +1,30 @@
+version: '3.8'
+services:
+  stt:
+    build: ./stt
+    image: stt_service
+    ports:
+      - "8001:8001"
+    volumes:
+      - ./config/models:/models
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]
+  tts:
+    build: ./tts
+    image: tts_service
+    ports:
+      - "8002:8002"
+    volumes:
+      - ./config/models:/models
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]

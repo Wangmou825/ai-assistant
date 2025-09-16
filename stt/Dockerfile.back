@@ -1,0 +1,43 @@
+# 使用官方 PyTorch + CUDA 镜像
+FROM pytorch/pytorch:2.0.1-cuda11.7-cudnn8-runtime
+
+# 设置非交互模式，避免 tzdata 卡住
+ENV DEBIAN_FRONTEND=noninteractive
+
+# 设置工作目录
+WORKDIR /app
+
+# 安装系统依赖
+RUN apt-get update && \
+    apt-get install -y --no-install-recommends \
+        ffmpeg \
+        libsndfile1 \
+        wget \
+        curl \
+        git \
+        tzdata \
+        python3-pip \
+    && apt-get clean && rm -rf /var/lib/apt/lists/*
+
+# 安装 Python 依赖（加引号避免 >= 被解析出错，固定 python-multipart 版本）
+RUN pip install --no-cache-dir \
+        "fastapi==0.115.0" \
+        "uvicorn==0.30.6" \
+        "python-multipart==0.0.6" \
+        "pydub==0.25.1" \
+        "numpy" \
+        "soundfile" \
+        "ctranslate2>=4.0,<5" \
+        "faster-whisper==1.0.3"
+
+# 拷贝服务代码
+COPY stt_server.py /app/stt_server.py
+
+# 创建输出目录并设置权限
+RUN mkdir -p /app/outputs && chmod 777 /app/outputs
+
+# 拷贝模型文件（如果你想把模型放在镜像里，可取消注释）
+# COPY config/models/whisper-large-v3-ct2 /app/models/whisper-large-v3-ct2
+
+# 设置默认启动命令
+CMD ["uvicorn", "stt_server:app", "--host", "0.0.0.0", "--port", "8001"]

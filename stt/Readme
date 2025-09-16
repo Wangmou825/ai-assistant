@@ -1,0 +1,26 @@
+#cudnn无法找到原因：镜像安装路径为/opt/conda/lib/python3.11/site-packages/torch/lib/libcudnn
+#构建项目
+cd ~/my-project/ai-assistant/stt
+docker build --no-cache -t stt_service \
+  --build-arg http_proxy=http://192.168.31.182:7899 \
+  --build-arg https_proxy=http://192.168.31.182:7899 \
+  --build-arg no_proxy=localhost,127.0.0.1 \
+  --network host . | tee stt_build.log
+#容器启动
+docker run --rm --gpus all \
+  -v ~/my-project/ai-assistant/config/models/whisper-large-v3-ct2:/app/models/whisper-large-v3-ct2 \
+  -v ~/my-project/ai-assistant/stt/stt_server.py:/app/stt_server.py \
+  -v ~/my-project/ai-assistant/test:/app/test \
+  -v ~/my-project/ai-assistant/outputs:/app/outputs \
+  -p 8001:8001 \
+  stt_service \
+  uvicorn stt_server:app --host 0.0.0.0 --port 8001
+
+#测试命令
+# 清空代理
+unset http_proxy
+unset https_proxy
+unset no_proxy
+curl -v -X POST http://localhost:8001/transcribe \
+  -F "file=@/home/bao/my-project/ai-assistant/test/1.mp3"
+
