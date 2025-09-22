@@ -1,0 +1,23 @@
+docker build --no-cache -t melotts \
+  --build-arg http_proxy=http://192.168.31.182:7899 \
+  --build-arg https_proxy=http://192.168.31.182:7899 \
+  --build-arg no_proxy=localhost,127.0.0.1 \
+  --network host .
+docker run -it --rm --gpus all \
+  -v ~/my-project/ai-assistant/tts/MeloTTS:/app \
+  -v ~/my-project/ai-assistant/config/models:/app/models \
+  -w /app \
+  -e HF_HOME=/app/models \
+  -e TRANSFORMERS_OFFLINE=1 \
+  tts_service:latest bash
+docker run -it --rm --gpus all \
+    -v ~/my-project/ai-assistant/tts/MeloTTS:/app \
+    -v ~/my-project/ai-assistant/config/models:/app/models \
+    -w /app \
+    -e http_proxy="http://192.168.31.182:7899" \
+    -e https_proxy="http://192.168.31.182:7899" \
+    -e no_proxy="localhost,127.0.0.1" \
+    -e HF_HOME="/app/models" \
+    -e HF_HUB_VERBOSE=1 \
+    --network host \
+    tts_service:latest bash
