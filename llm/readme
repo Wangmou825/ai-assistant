@@ -1,0 +1,17 @@
+#下载ollama
+#配置ollama镜像
+#配置端口
+docker run -it --rm --gpus all \
+  -v /usr/share/ollama/.ollama/models:/root/.ollama/models \
+  -p 11500:11434 \
+  ollama/ollama
+#测试模型
+curl -x "" http://localhost:11500/api/generate \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": "llama3.1:latest",
+    "prompt": "你好，帮我总结今天的会议内容。",
+    "max_tokens": 200,
+    "stream": false
+  }'
+

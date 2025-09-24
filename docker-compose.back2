@@ -1,0 +1,59 @@
+services:
+  stt:
+    image: stt_service:latest
+    container_name: ai-assistant-stt
+    command: uvicorn stt_server:app --host 0.0.0.0 --port 8001
+    ports:
+      - "8001:8001"
+    volumes:
+      - ./config/models/whisper-large-v3-ct2:/app/models/whisper-large-v3-ct2
+      - ./stt/stt_server.py:/app/stt_server.py
+      - ./test:/app/test
+      - ./outputs:/app/outputs
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]
+
+  tts:
+    image: tts_service:latest
+    container_name: ai-assistant-tts
+    command: uvicorn tts_server:app --host 0.0.0.0 --port 8002
+    ports:
+      - "8002:8002"
+    environment:
+      - USE_CUDA=1
+      - HF_HOME=/app/models/hub
+      - HF_OFFLINE=1
+      - HF_HUB_VERBOSE=1
+    volumes:
+      - ./config/models/hub:/app/models/hub
+      - ./tts/MeloTTS:/app
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]
+
+  llm:
+    image: ollama/ollama:latest
+    container_name: ai-assistant-llm
+    command: ["serve"]
+    ports:
+      - "11500:11434"
+    volumes:
+      - /usr/share/ollama/.ollama/models:/root/.ollama/models
+    environment:
+      - OLLAMA_MAX_QUEUE=512
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]

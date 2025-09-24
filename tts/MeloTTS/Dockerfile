@@ -6,8 +6,12 @@ ENV TZ=Etc/UTC
 
 WORKDIR /app
 
+# 在构建阶段不使用任何代理，确保官方源可以访问
+ENV http_proxy=""
+ENV https_proxy=""
+
 # 安装系统依赖
-RUN apt-get update && apt-get install -y \
+RUN apt-get update && apt-get install -y --fix-missing \
     build-essential \
     libsndfile1 \
     ffmpeg \
@@ -28,5 +32,14 @@ RUN pip install unidic
 # 下载 Unidic 字典
 RUN python -m unidic download
 
-# 容器启动后挂载源码可开发模式安装
-CMD ["bash"]
+# 预下载 NLTK 数据，保证离线可用
+RUN python -m nltk.downloader cmudict averaged_perceptron_tagger -d /usr/local/share/nltk_data
+
+# 拷贝源码
+COPY . /app/
+
+# 暴露端口
+EXPOSE 8002
+
+# 启动 FastAPI 服务器
+CMD ["uvicorn", "melo.api:app", "--host", "0.0.0.0", "--port", "8002"]
